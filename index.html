@@ -116,7 +116,7 @@
 
         <!-- Método de Anomalia Selecionado -->
         <div class="space-y-2">
-          <label class="block text-xs font-medium text-slate-300">Algoritmo de Anomalia Activo:</label>
+          <label class="block text-xs font-medium text-slate-300">Algoritmo de Anomalia Ativo:</label>
           <select id="anomalyMethodSelect" onchange="updateParameters()" class="w-full bg-slate-800 border border-slate-700 text-slate-200 text-xs rounded-lg p-2.5 focus:ring-indigo-500 focus:border-indigo-500">
             <option value="zscore">Z-Score (Desvio Padrão com janela)</option>
             <option value="iqr">IQR / Regra de Tukey (Boxplot Q3 + 1.5*IQR)</option>
@@ -289,6 +289,7 @@
 
   </main>
 
+  <script src="estatistica.js"></script>
   <script>
     // Initialize Lucide Icons
     lucide.createIcons();
@@ -414,67 +415,7 @@
       options: commonChartOptions
     });
 
-    // ==========================================
-    // 4. ALGORITMOS DE TRATAMENTO DE DADOS
-    // (Implementação baseada nas Aulas em PDF)
-    // ==========================================
-
-    /**
-     * Média Móvel Simples (Simple Moving Average - SMA)
-     * PDF: "Filtro de Média Móvel para Sensores", pág. 8-14
-     * y[n] = (x[n] + x[n-1] + ... + x[n-N+1]) / N
-     */
-    function calculateSMA(buffer, N) {
-      if (buffer.length === 0) return 0;
-      const window = buffer.slice(-N);
-      const sum = window.reduce((acc, val) => acc + val, 0);
-      return sum / window.length;
-    }
-
-    /**
-     * Detecção de Anomalia via Z-Score
-     * PDF: "Detecção de Anomalias em Bases de Dados", pág. 13
-     * Z = (x - µ) / σ
-     * Identifica observações que se afastam k desvios padrão da média.
-     */
-    function detectZScoreAnomaly(value, buffer, threshold) {
-      if (buffer.length < 5) return { isAnomaly: false, zScore: 0 };
-      
-      const mean = buffer.reduce((acc, val) => acc + val, 0) / buffer.length;
-      const variance = buffer.reduce((acc, val) => acc + Math.pow(val - mean, 2), 0) / buffer.length;
-      const stdDev = Math.sqrt(variance);
-
-      if (stdDev === 0) return { isAnomaly: false, zScore: 0 };
-
-      const zScore = (value - mean) / stdDev;
-      return {
-        isAnomaly: Math.abs(zScore) > threshold,
-        zScore: zScore
-      };
-    }
-
-    /**
-     * Detecção de Anomalia via IQR (Regra do Boxplot / Tukey)
-     * PDF: "Detecção de Anomalias em Bases de Dados", pág. 14
-     * IQR = Q3 - Q1 | Outlier se x > Q3 + 1.5*IQR ou x < Q1 - 1.5*IQR
-     */
-    function detectIQRAnomaly(value, buffer) {
-      if (buffer.length < 6) return { isAnomaly: false, zScore: 0 };
-
-      const sorted = [...buffer].sort((a, b) => a - b);
-      const q1 = sorted[Math.floor(sorted.length * 0.25)];
-      const q3 = sorted[Math.floor(sorted.length * 0.75)];
-      const iqr = q3 - q1;
-
-      const lowerBound = q1 - 1.5 * iqr;
-      const upperBound = q3 + 1.5 * iqr;
-
-      const isAnomaly = value < lowerBound || value > upperBound;
-      // Estima um indicador numérico equivalente para exibição
-      const pseudoZ = iqr > 0 ? (value - ((q1+q3)/2)) / iqr : 0;
-
-      return { isAnomaly, zScore: pseudoZ };
-    }
+    // 4. Algoritmos de tratamento de dados: estatistica.js (testados em tests/)
 
     // ==========================================
     // 5. PROCESSAMENTO EM TEMPO REAL DOS DADOS
@@ -638,8 +579,9 @@
     // ==========================================
     const statusDiv = document.getElementById('connectionStatus');
 
-    // Escuta alterações na raiz do Firebase ou em nós específicos
-    const dataRef = db.ref();
+    // Escuta só o nó /sensores (estado atual gravado pelo ESP32 do SENTINELA).
+    // Antes era a raiz: a cada leitura o navegador baixava o banco inteiro, inclusive o /historico, que só cresce.
+    const dataRef = db.ref('sensores');
 
     dataRef.on('value', (snapshot) => {
       if (isSimulationMode) return; // Se em simulação, ignora Firebase temporariamente

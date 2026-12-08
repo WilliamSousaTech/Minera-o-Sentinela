@@ -1,0 +1,9 @@
+{
+  "name": "sentinela-mineracao",
+  "private": true,
+  "description": "Real-time data treatment for the SENTINELA IoT sensor: moving average, Z-score and IQR anomaly detection",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test tests/estatistica.test.js"
+  }
+}
